@@ -20,14 +20,18 @@ export function cleanupSocket(ws, announce) {
   }
 }
 
-export function prepareItem(roomId, item) {
-  void hydrateItem(roomId, item);
-  if (item.provider === 'direct') return;
-  if (item.provider === 'youtube' && store.getRoom(roomId).player === 'youtube') return;
-  media.prepare(item.url, (title) => {
-    const updated = store.updateQueueItem({ roomId, itemId: item.uid, patch: { title } });
-    if (updated) publishQueue(updated.room);
-  });
+export { hydrateItem };
+
+// Called whenever the current video or what follows it may have changed.
+export function prepareUpcoming(roomId) {
+  const room = store.getRoom(roomId);
+  for (const item of store.upcomingItems(room)) {
+    if (item.provider === 'direct') continue;
+    media.prepare(item.url, (title) => {
+      const updated = store.updateQueueItem({ roomId, itemId: item.uid, patch: { title } });
+      if (updated) publishQueue(updated.room);
+    });
+  }
 }
 
 async function hydrateItem(roomId, item) {

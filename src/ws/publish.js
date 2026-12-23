@@ -41,6 +41,10 @@ export function publish(roomId, payload) {
   server.publish(`room:${roomId}`, JSON.stringify(payload));
 }
 
+export function publishTo(socketId, payload) {
+  server.publish(`user:${socketId}`, JSON.stringify(payload));
+}
+
 export function publishUsers(room) {
   const snap = store.snapshot(room);
   publish(room.id, { type: 'room:users', users: snap.users, hostId: snap.hostId });

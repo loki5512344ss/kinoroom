@@ -4,6 +4,9 @@ export function queueOps({ now, getRoom, requireHost, requireMember, touch }) {
   function addQueueItem({ roomId, socketId, url }) {
     const room = getRoom(roomId);
     requireMember(room, socketId);
+    if (!room.guestsCanAdd && room.hostId !== socketId) {
+      throw new RoomError('queue_locked', 'Ведущий запретил добавлять видео.');
+    }
     if (room.queue.length >= QUEUE_LIMIT) {
       throw new RoomError('queue_full', 'В очереди уже 100 видео.');
     }

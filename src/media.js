@@ -149,6 +149,8 @@ export class MediaCache {
       ]);
       watcher = setInterval(() => {
         if (job.status === 'loading' && this.segments(job) >= START_SEGMENTS) job.status = 'ready';
+        // One huge video must not fill the disk before eviction gets a chance.
+        if (this.size(dir) > MAX_CACHE_BYTES) this.kill(job);
       }, 250);
       await Promise.all([...downloads, muxer].map((proc) => proc.done));
       if (!this.segments(job)) throw new Error('no segments');
@@ -159,6 +161,11 @@ export class MediaCache {
       clearInterval(watcher);
       this.kill(job);
     }
+  }
+
+  size(dir) {
+    if (!existsSync(dir)) return 0;
+    return readdirSync(dir).reduce((sum, file) => sum + (statSync(join(dir, file), { throwIfNoEntry: false })?.size || 0), 0);
   }
 
   segments(job) {

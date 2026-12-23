@@ -48,6 +48,7 @@ export function createRoomStore({ now = Date.now, roomIdFactory = makeRoomId } =
       title: room.title,
       createdAt: room.createdAt,
       player: room.player,
+      guestsCanAdd: room.guestsCanAdd,
       hostId: room.hostId,
       selfId,
       users: [...room.users.values()]
@@ -96,6 +97,7 @@ export function createRoomStore({ now = Date.now, roomIdFactory = makeRoomId } =
       emptySince: null,
       hostId: socketId,
       hostToken: crypto.randomUUID(),
+      guestsCanAdd: true,
       users: new Map(),
       queue: [],
       currentId: null,
@@ -172,6 +174,36 @@ export function createRoomStore({ now = Date.now, roomIdFactory = makeRoomId } =
     return { room, user, hostChanged, roomEmpty: room.users.size === 0 };
   }
 
+  // A new token makes the previous host's saved one useless.
+  function transferHost({ roomId, socketId, targetId }) {
+    const room = getRoom(roomId);
+    requireHost(room, socketId);
+    const target = room.users.get(targetId);
+    if (!target) throw new RoomError('user_not_found', 'Этот участник уже вышел.');
+    room.hostId = target.id;
+    room.hostToken = crypto.randomUUID();
+    touch(room);
+    return { room, target };
+  }
+
+  function setGuestsCanAdd({ roomId, socketId, allowed }) {
+    const room = getRoom(roomId);
+    requireHost(room, socketId);
+    room.guestsCanAdd = Boolean(allowed);
+    touch(room);
+    return { room };
+  }
+
+  // The current video and the next one: the only ones worth downloading now.
+  function upcomingItems(room) {
+    const index = Math.max(0, room.queue.findIndex((entry) => entry.uid === room.currentId));
+    const { playing, position, duration } = room.playback;
+    const finished = !playing && duration > 0 && position >= duration - 1;
+    return room.queue
+      .slice(index + (finished ? 1 : 0), index + 2)
+      .filter((item) => room.player !== 'youtube' || item.provider !== 'youtube');
+  }
+
   function activeRooms() {
     return [...rooms.values()]
       .filter((room) => room.users.size > 0)
@@ -181,17 +213,10 @@ export function createRoomStore({ now = Date.now, roomIdFactory = makeRoomId } =
       });
   }
 
-  // Videos somebody is still going to watch: the current one and what follows it.
   function neededUrls() {
     const urls = new Set();
     for (const room of rooms.values()) {
-      if (room.users.size === 0) continue;
-      const index = room.queue.findIndex((entry) => entry.uid === room.currentId);
-      const { playing, position, duration } = room.playback;
-      const finished = !playing && duration > 0 && position >= duration - 1;
-      for (const item of room.queue.slice(Math.max(0, index) + (finished ? 1 : 0))) {
-        if (room.player !== 'youtube' || item.provider !== 'youtube') urls.add(item.url);
-      }
+      if (room.users.size > 0) for (const item of upcomingItems(room)) urls.add(item.url);
     }
     return urls;
   }
@@ -229,6 +254,9 @@ export function createRoomStore({ now = Date.now, roomIdFactory = makeRoomId } =
     stats,
     activeRooms,
     neededUrls,
+    upcomingItems,
+    transferHost,
+    setGuestsCanAdd,
     isHost: (room, socketId) => room.hostId === socketId,
   };
 }

@@ -5,6 +5,7 @@ import { guard } from './http/auth.js';
 import { actionHandlers } from './ws/actions.js';
 import { cleanupSocket } from './ws/lifecycle.js';
 import { memberHandlers } from './ws/members.js';
+import { canConnect, closed, flooding, opened } from './ws/limits.js';
 import { fail, send, setServer } from './ws/publish.js';
 import { RoomError } from './rooms/store.js';
 
@@ -38,6 +39,9 @@ const server = Bun.serve({
     if (url.pathname === '/ws') {
       if (!sameOrigin(req)) {
         return new Response('Bad origin', { status: 403, headers: withSecurity() });
+      }
+      if (!canConnect(clientIp(req, srv))) {
+        return new Response('Too many connections', { status: 429, headers: withSecurity() });
       }
       const ok = srv.upgrade(req, {
         data: {
@@ -122,6 +126,8 @@ const server = Bun.serve({
   websocket: {
     maxPayloadLength: 32 * 1024,
     open(ws) {
+      opened(ws.data.ip);
+      ws.subscribe(`user:${ws.data.id}`);
       if (!ws.data.profile) {
         const resolved = profileStore.resolve(ws.data.ip);
         ws.data.profile = resolved.profile;
@@ -134,6 +140,7 @@ const server = Bun.serve({
         send(ws, { type: 'error', code: 'message_too_large', error: 'Слишком большое сообщение.' });
         return;
       }
+      if (flooding(ws.data)) return;
       let message;
       try {
         message = JSON.parse(typeof raw === 'string' ? raw : raw.toString());
@@ -151,6 +158,7 @@ const server = Bun.serve({
       }
     },
     close(ws) {
+      closed(ws.data.ip);
       cleanupSocket(ws, true);
     },
   },

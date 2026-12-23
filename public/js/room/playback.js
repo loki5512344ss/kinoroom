@@ -10,6 +10,7 @@ export function destroyPlayer() {
   state.playerSeq += 1;
   clearTimeout(state.playCheckTimer);
   state.playCheckTimer = null;
+  clearTimeout(state.nativeCheckTimer);
   try {
     state.player?.destroy?.();
   } catch {
@@ -78,6 +79,7 @@ export async function loadItem(item, playback) {
     dom.tapToSync.hidden = true;
     dom.pipBtn.hidden = !adapter.supportsPip;
     applyVolume();
+    adapter.setCaptions?.(state.captions);
     const latestPlayback = state.pendingPlayback || playback;
     applyPlayback(latestPlayback, true);
     updateProgress();
@@ -108,6 +110,9 @@ export function handlePlayerEvent(sequence, event) {
       state.playing = Boolean(event.playing);
       updatePlayButton();
     }
+    // Wait out the brief pauses that seeking and loading produce.
+    clearTimeout(state.nativeCheckTimer);
+    state.nativeCheckTimer = setTimeout(reconcileNativeState, 600);
     return;
   }
   if (event.type === 'ended') {
@@ -123,6 +128,26 @@ export function handlePlayerEvent(sequence, event) {
     }
     showPlayerError(event.message || 'Плеер не смог открыть видео.');
   }
+}
+
+// The video can be started or stopped past our buttons: a click inside the
+// YouTube frame, media keys, picture-in-picture. The host's choice is shared,
+// a guest is put back in step with the room.
+export function reconcileNativeState() {
+  const playback = state.room?.playback;
+  if (!playback || !state.playerReady || !state.currentItem?.synced || !dom.tapToSync.hidden) return;
+  const playing = Boolean(state.player.isPlaying?.());
+  if (playing === Boolean(playback.playing)) return;
+  const duration = getDuration();
+  if (!playing && duration > 0 && (Number(state.player.getTime?.()) || 0) >= duration - 1) return;
+  if (isHost()) {
+    state.playing = playing;
+    updatePlayButton();
+    emitPlayer({ type: playing ? 'play' : 'pause' });
+    return;
+  }
+  showToast('Play и пауза — у ведущего комнаты.');
+  applyPlayback(playback);
 }
 
 export function setLoadingText(text) {
@@ -235,7 +260,7 @@ export function correctDrift(playback) {
   const diff = target - local;
   if (playback.playing) {
     if (Math.abs(diff) > 1.2) adapter.seek?.(target);
-    else if (!adapter.isPlaying?.()) Promise.resolve(adapter.play?.()).catch(() => showTapToSync());
+    if (!adapter.isPlaying?.()) Promise.resolve(adapter.play?.()).catch(() => showTapToSync());
   } else {
     if (adapter.isPlaying?.()) adapter.pause?.();
     if (Math.abs(diff) > 1.5) adapter.seek?.(target);

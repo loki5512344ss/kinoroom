@@ -5,6 +5,7 @@ import { showToast } from '../core/utils.js';
 import { setView } from '../home/start.js';
 import { updateMyProfile } from '../home/account.js';
 import { renderPeople, renderChat, renderQueue } from './panel.js';
+import { renderMembers } from './people.js';
 import { destroyPlayer, clearPlayer, loadItem, applyPlayback } from './playback.js';
 import { updateNowPlaying, updateRoomMeta, updateControls } from './controls.js';
 
@@ -34,6 +35,7 @@ export function applySnapshot(snapshot) {
   setView('room');
   updateMyProfile();
   renderPeople();
+  renderMembers();
   renderQueue();
   renderChat(snapshot.chat || [], true);
   updateRoomMeta();
@@ -124,6 +126,7 @@ export function leaveLocal() {
   dom.playerNotice.hidden = true;
   dom.tapToSync.hidden = true;
   dom.playerShell.dataset.state = 'empty';
+  if (dom.membersDialog.open) dom.membersDialog.close();
   state.view = '';
   setView('home');
   updateMyProfile();

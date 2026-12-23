@@ -25,6 +25,7 @@ const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
   'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
+  ...((process.env.PUBLIC_URL || '').startsWith('https:') ? { 'Strict-Transport-Security': 'max-age=31536000' } : {}),
 };
 
 const ASSETS = {

@@ -5,6 +5,7 @@ export const STORAGE = {
   sponsor: 'kinoroom.sponsor',
   recent: 'kinoroom.recent',
   player: 'kinoroom.player',
+  captions: 'kinoroom.captions',
 };
 
 export function storageGet(key, fallback = '') {
@@ -82,6 +83,8 @@ export const state = {
   volume: Math.max(0, Math.min(1, Number(storageGet(STORAGE.volume, '0.9')) || 0.9)),
   muted: storageGet(STORAGE.muted, 'false') === 'true',
   sponsorEnabled: storageGet(STORAGE.sponsor, 'true') !== 'false',
+  captions: storageGet(STORAGE.captions, 'false') === 'true',
+  nativeCheckTimer: null,
   sponsorSegments: [],
   skippedSegments: new Set(),
   recent: loadRecent(),

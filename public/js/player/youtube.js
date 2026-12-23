@@ -36,6 +36,16 @@ export async function createYouTube({ mount, item, onEvent }) {
   let muted = false;
   let volume = 1;
   let rate = 1;
+  let captions = false;
+
+  // YouTube turns captions on by account settings; unloading the module hides them.
+  const applyCaptions = () => {
+    if (!ready || destroyed) return;
+    for (const name of ['captions', 'cc']) {
+      if (captions) player.loadModule?.(name);
+      else player.unloadModule?.(name);
+    }
+  };
 
   const adapter = {
     type: 'youtube',
@@ -94,6 +104,10 @@ export async function createYouTube({ mount, item, onEvent }) {
     isAd() {
       return false;
     },
+    setCaptions(value) {
+      captions = Boolean(value);
+      applyCaptions();
+    },
     supportsPip: false,
     destroy() {
       destroyed = true;
@@ -135,10 +149,15 @@ export async function createYouTube({ mount, item, onEvent }) {
             emit(onEvent, { type: 'ready' });
             resolve();
           },
+          // The captions module appears some time after playback starts.
+          onApiChange() {
+            if (!captions) applyCaptions();
+          },
           onStateChange(event) {
             if (destroyed) return;
             if (event.data === 1) {
               playing = true;
+              if (!captions) applyCaptions();
               emit(onEvent, { type: 'state', playing: true });
             } else if (event.data === 2) {
               playing = false;

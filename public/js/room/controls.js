@@ -75,12 +75,29 @@ export function updateControls() {
   }
   dom.hostHint.classList.toggle('is-host', host);
   dom.sendBtn.disabled = !state.online;
-  dom.queueInput.disabled = !state.room;
+  const locked = !host && state.room?.guestsCanAdd === false;
+  dom.queueInput.disabled = !state.room || locked;
+  dom.queueForm.querySelector('button').disabled = locked;
+  dom.queueInput.placeholder = locked ? 'Добавляет только ведущий' : 'Ещё одна ссылка…';
+  updateCaptionsButton();
   dom.playBtn.title = host ? 'Play / пауза' : 'Управляет ведущий';
 
   if (state.room?.playback) {
     dom.rateSelect.value = String(state.room.playback.rate || 1);
   }
+}
+
+export function updateCaptionsButton() {
+  dom.captionsBtn.hidden = !state.player?.setCaptions;
+  dom.captionsBtn.setAttribute('aria-pressed', String(state.captions));
+}
+
+// Each viewer chooses captions for themselves.
+export function toggleCaptions() {
+  state.captions = !state.captions;
+  storageSet(STORAGE.captions, String(state.captions));
+  state.player?.setCaptions?.(state.captions);
+  updateCaptionsButton();
 }
 
 export function updateConnection(status) {

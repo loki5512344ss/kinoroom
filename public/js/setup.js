@@ -9,7 +9,8 @@ import { isHost, inviteLink, openInviteDialog, leaveToHome, route } from './room
 import { setupSocket } from './room/events.js';
 import { handleChat, handleQueueAdd, showTab } from './room/panel.js';
 import { getDuration, showTapToSync, tick } from './room/playback.js';
-import { applyVolume, updateConnection, togglePlayback, seekTo, toggleMute, setVolume, setRate, toggleFullscreen } from './room/controls.js';
+import { applyVolume, updateConnection, togglePlayback, seekTo, toggleMute, setVolume, setRate, toggleFullscreen, toggleCaptions } from './room/controls.js';
+import { setupMembers } from './room/people.js';
 
 export function setupRoom() {
   dom.leaveBtn.addEventListener('click', () => void leaveToHome());
@@ -46,6 +47,8 @@ export function setupRoom() {
     showToast(state.sponsorEnabled ? 'SponsorBlock включён.' : 'SponsorBlock выключен.');
   });
 
+  setupMembers();
+  dom.captionsBtn.addEventListener('click', toggleCaptions);
   dom.playBtn.addEventListener('click', togglePlayback);
   dom.backBtn.addEventListener('click', () => seekTo((Number(state.player?.getTime?.()) || 0) - 10));
   dom.forwardBtn.addEventListener('click', () => seekTo((Number(state.player?.getTime?.()) || 0) + 10));

@@ -254,6 +254,42 @@ describe('active rooms and cleanup', () => {
   });
 });
 
+describe('host rights and queue lock', () => {
+  const setup = () => {
+    const store = createRoomStore({ roomIdFactory: () => 'HOST01' });
+    const { room } = store.createRoom({ socketId: 'a', name: 'A', url: 'https://youtu.be/aqz-KE-bpKQ' });
+    store.joinRoom({ roomId: room.id, socketId: 'b', name: 'B' });
+    return { store, room };
+  };
+
+  test('only the host can give the room away, and the old token stops working', () => {
+    const { store, room } = setup();
+    const oldToken = room.hostToken;
+    expect(() => store.transferHost({ roomId: room.id, socketId: 'b', targetId: 'b' })).toThrow(RoomError);
+    store.transferHost({ roomId: room.id, socketId: 'a', targetId: 'b' });
+    expect(room.hostId).toBe('b');
+    store.joinRoom({ roomId: room.id, socketId: 'c', name: 'C', hostToken: oldToken });
+    expect(room.hostId).toBe('b');
+  });
+
+  test('guests add videos until the host locks the queue', () => {
+    const { store, room } = setup();
+    const add = () => store.addQueueItem({ roomId: room.id, socketId: 'b', url: 'https://youtu.be/dQw4w9WgXcQ' });
+    add();
+    expect(() => store.setGuestsCanAdd({ roomId: room.id, socketId: 'b', allowed: false })).toThrow(RoomError);
+    store.setGuestsCanAdd({ roomId: room.id, socketId: 'a', allowed: false });
+    expect(add).toThrow(RoomError);
+  });
+
+  test('only the current and the next video are downloaded', () => {
+    const { store, room } = setup();
+    for (const id of ['dQw4w9WgXcQ', '9bZkp7q19f0', 'M7lc1UVf-VE']) {
+      store.addQueueItem({ roomId: room.id, socketId: 'a', url: `https://youtu.be/${id}` });
+    }
+    expect(store.neededUrls().size).toBe(2);
+  });
+});
+
 describe('player choice', () => {
   test('youtube rooms do not ask the server to download youtube videos', () => {
     const store = createRoomStore({ roomIdFactory: () => 'PLAY01' });

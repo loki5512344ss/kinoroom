@@ -1,7 +1,7 @@
 import { store, profileStore } from '../context.js';
 import { RoomError } from '../rooms/store.js';
 import { ack, expectedRoom, publish, publishQueue, publishPlayback } from './publish.js';
-import { prepareItem } from './lifecycle.js';
+import { hydrateItem, prepareUpcoming } from './lifecycle.js';
 
 export const actionHandlers = {
   'room:queue:add'(ws, message) {
@@ -20,7 +20,8 @@ export const actionHandlers = {
     profileStore.increment(ws.data.ipHash, 'videos');
     publishQueue(room);
     ack(ws, message, { itemUid: item.uid });
-    prepareItem(room.id, item);
+    void hydrateItem(room.id, item);
+    prepareUpcoming(room.id);
   },
 
   'room:queue:select'(ws, message) {
@@ -31,6 +32,7 @@ export const actionHandlers = {
     });
     publishQueue(room);
     publishPlayback(room);
+    prepareUpcoming(room.id);
     ack(ws, message, { itemUid: item.uid });
   },
 
@@ -42,6 +44,7 @@ export const actionHandlers = {
     });
     publishQueue(room);
     if (currentChanged) publishPlayback(room);
+    prepareUpcoming(room.id);
     ack(ws, message);
   },
 
@@ -54,6 +57,7 @@ export const actionHandlers = {
     if (item) {
       publishQueue(room);
       publishPlayback(room);
+      prepareUpcoming(room.id);
     }
     ack(ws, message, { itemUid: item?.uid || null });
   },
@@ -66,6 +70,7 @@ export const actionHandlers = {
       toIndex: message.toIndex,
     });
     publishQueue(room);
+    prepareUpcoming(room.id);
     ack(ws, message);
   },
 

@@ -1,14 +1,16 @@
 import { store, profileStore } from '../context.js';
 import { ProfileError } from '../profiles.js';
 import { RoomError } from '../rooms/store.js';
-import { ack, expectedRoom, publish, publishUsers } from './publish.js';
-import { cleanupSocket, prepareItem } from './lifecycle.js';
+import { ack, expectedRoom, publish, publishTo, publishUsers } from './publish.js';
+import { cleanupSocket, hydrateItem, prepareUpcoming } from './lifecycle.js';
+import { countRoomCreation } from './limits.js';
 
 export const memberHandlers = {
   'room:create'(ws, message) {
     if (Date.now() - ws.data.lastCreateAt < 4000) {
       throw new RoomError('rate_limited', 'Подожди пару секунд перед созданием новой комнаты.');
     }
+    countRoomCreation(ws.data.ip);
     cleanupSocket(ws, false);
     const profile = ws.data.profile;
     const { room, item } = store.createRoom({
@@ -24,7 +26,8 @@ export const memberHandlers = {
     profileStore.increment(ws.data.ipHash, 'roomsCreated');
     ws.subscribe(`room:${room.id}`);
     ack(ws, message, { roomId: room.id, selfId: ws.data.id, hostToken: room.hostToken, snapshot: store.snapshot(room, ws.data.id) });
-    if (item) prepareItem(room.id, item);
+    if (item) void hydrateItem(room.id, item);
+    prepareUpcoming(room.id);
   },
 
   'room:join'(ws, message) {
@@ -81,6 +84,21 @@ export const memberHandlers = {
       }
     }
     ack(ws, message, { profile: updated });
+  },
+
+  'room:host:give'(ws, message) {
+    const { room, target } = store.transferHost({ roomId: expectedRoom(ws), socketId: ws.data.id, targetId: message.userId });
+    publishTo(target.id, { type: 'room:host-token', roomId: room.id, hostToken: room.hostToken });
+    publishUsers(room);
+    const system = store.addSystemMessage({ roomId: room.id, text: `${target.name} теперь ведущий` });
+    publish(room.id, { type: 'chat:new', message: system.message });
+    ack(ws, message);
+  },
+
+  'room:settings'(ws, message) {
+    const { room } = store.setGuestsCanAdd({ roomId: expectedRoom(ws), socketId: ws.data.id, allowed: message.guestsCanAdd });
+    publish(room.id, { type: 'room:settings', guestsCanAdd: room.guestsCanAdd });
+    ack(ws, message);
   },
 
   'room:leave'(ws, message) {

@@ -44,6 +44,8 @@ pause and seek follow the host. No sign-up: you get a `user12345678` nickname an
 - **Many sources**: YouTube, direct MP4 / WebM / OGG links. Vimeo, Rutube, VK, OK,
   Dailymotion and Internet Archive go through `yt-dlp` and are not tested yet.
 - **In sync**: video, play / pause, position, speed, queue, chat, people list.
+- **Host rights** can be handed to anyone in the room. Friends can add videos until the host
+  turns that off.
 - **Active rooms** on the home page.
 - **Nothing piles up**: a video is deleted half a minute after nobody needs it.
 - **SponsorBlock** skips sponsor segments.
@@ -139,6 +141,7 @@ KinoRoom: маленький сайт для совместного просмо
 - **Источники**: YouTube и прямые ссылки MP4 / WebM / OGG. Vimeo, Rutube, VK, OK,
   Dailymotion и Internet Archive идут через `yt-dlp` и пока не проверены.
 - **Синхронизация**: видео, пауза, место, скорость, очередь, чат, список людей.
+- **Права ведущего** можно передать. Друзья добавляют видео, пока ведущий это не запретит.
 - **Активные комнаты** на главной.
 - **Ничего не копится**: видео удаляется через полминуты после того, как стало не нужно.
 - **SponsorBlock** пропускает спонсорские вставки.

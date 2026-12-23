@@ -1,9 +1,10 @@
-import { state } from '../core/state.js';
+import { clearHostToken, setHostToken, state } from '../core/state.js';
 import { socket } from '../core/socket.js';
 import { showToast } from '../core/utils.js';
 import { applyProfile } from '../home/account.js';
 import { isHost, rejoinCurrentRoom } from './session.js';
 import { renderPeople, appendChatMessage, renderQueue } from './panel.js';
+import { renderMembers } from './people.js';
 import { clearPlayer, loadItem, applyPlayback } from './playback.js';
 import { updatePlayButton, updateNowPlaying, updateRoomMeta, updateControls, updateConnection } from './controls.js';
 
@@ -35,11 +36,24 @@ export function handleServerMessage(message) {
       state.room.users = message.users || [];
       state.room.hostId = message.hostId || null;
       renderPeople();
+      renderMembers();
+      // The queue buttons depend on who leads.
+      if (wasHost !== isHost()) renderQueue();
       updateRoomMeta();
       updateControls();
+      if (wasHost && !isHost()) clearHostToken(state.room.id);
       if (!wasHost && isHost()) showToast('Теперь ты ведущий комнаты.');
       break;
     }
+    case 'room:host-token':
+      setHostToken(message.roomId, message.hostToken);
+      break;
+    case 'room:settings':
+      if (!state.room) break;
+      state.room.guestsCanAdd = message.guestsCanAdd;
+      renderMembers();
+      updateControls();
+      break;
     case 'queue:snapshot': {
       if (!state.room) break;
       applyQueueSnapshot(message);

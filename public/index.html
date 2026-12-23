@@ -59,6 +59,7 @@
             Выйти
           </button>
           <span id="connection" class="connection" role="status" hidden>Нет связи, переподключаемся</span>
+          <button id="membersBtn" class="button" type="button">Участники</button>
           <button id="inviteBtn" class="button" type="button">Позвать друзей</button>
         </div>
             <div id="playerShell" class="player-shell" data-state="loading">
@@ -108,6 +109,7 @@
                       <option value="2">2×</option>
                     </select>
                   </label>
+                  <button id="captionsBtn" class="control-button captions-button" type="button" aria-label="Субтитры" title="Субтитры" aria-pressed="false" hidden>CC</button>
                   <span id="sponsorBadge" class="sponsor-badge" title="SponsorBlock" hidden>SB</span>
                   <button id="pipBtn" class="control-button pip-button" type="button" aria-label="Картинка в картинке" title="Картинка в картинке">
                     <svg class="icon" aria-hidden="true"><use href="#icon-pip"/></svg>
@@ -152,6 +154,13 @@
                   <svg class="icon" aria-hidden="true"><use href="#icon-plus"/></svg>
                 </button>
               </form>
+              <label id="queueLockRow" class="switch-row" hidden>
+                <span class="switch">
+                  <input id="queueLock" type="checkbox" checked>
+                  <span class="switch-track" aria-hidden="true"></span>
+                </span>
+                <span class="switch-copy"><strong>Друзья могут добавлять видео</strong></span>
+              </label>
               <label class="switch-row" title="Работает, когда ты ведущий">
                 <span class="switch">
                   <input id="sponsorToggle" type="checkbox" checked>
@@ -170,6 +179,16 @@
           </aside>
     </section>
   </main>
+
+  <dialog id="membersDialog" class="dialog">
+    <div class="dialog-card">
+      <button class="dialog-close" type="button" data-close-dialog="membersDialog" aria-label="Закрыть">
+        <svg class="icon" aria-hidden="true"><use href="#icon-x"/></svg>
+      </button>
+      <h2>Участники</h2>
+      <ul id="membersList" class="members-list"></ul>
+    </div>
+  </dialog>
 
   <dialog id="accountDialog" class="dialog account-dialog">
     <form id="accountForm" class="dialog-card" novalidate>
