@@ -240,11 +240,26 @@ export function tick() {
   if (!state.currentItem?.synced || !state.room?.playback) return;
   if (isHost()) {
     maybeSkipSponsor();
+    reportHostPosition(state.room.playback);
     return;
   }
   if (Date.now() - state.lastDriftCheck < 2500) return;
   state.lastDriftCheck = Date.now();
   correctDrift(state.room.playback);
+}
+
+// Guests follow the room clock, so a host who stalls has to set it back.
+export function reportHostPosition(playback) {
+  const adapter = state.player;
+  if (!playback.playing || state.seeking || !dom.tapToSync.hidden || !adapter.isPlaying?.()) return;
+  if (Date.now() - state.lastDriftCheck < 2500) return;
+  // An advert in the YouTube frame reports its own length and time.
+  const duration = Number(adapter.getDuration?.()) || 0;
+  if (playback.duration > 0 && duration > 0 && Math.abs(duration - playback.duration) > 2) return;
+  const local = Number(adapter.getTime?.()) || 0;
+  if (Math.abs(local - estimatePosition(playback)) <= 1.2) return;
+  state.lastDriftCheck = Date.now();
+  emitPlayer({ type: 'seek', position: local });
 }
 
 export function correctDrift(playback) {
