@@ -135,7 +135,8 @@ describe('Bun server and websocket room protocol', () => {
     serverProcess = Bun.spawn({
       cmd: ['bun', 'src/server.js'],
       cwd: ROOT,
-      env: { ...process.env, PORT: String(PORT), HOST: '127.0.0.1', PROFILE_DB: ':memory:', MEDIA_DIR: join(tmpdir(), 'kinoroom-test-media'), TRUST_PROXY: '1' },
+      env: { ...process.env, PORT: String(PORT), HOST: '127.0.0.1',
+      SITE_PASSWORD: '', PROFILE_DB: ':memory:', MEDIA_DIR: join(tmpdir(), 'kinoroom-test-media'), TRUST_PROXY: '1' },
       stdout: 'ignore',
       stderr: 'inherit',
     });

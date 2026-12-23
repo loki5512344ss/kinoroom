@@ -1,6 +1,7 @@
 import { media, profileStore, store } from './context.js';
 import { clientIp, getSponsorSegments, sameOrigin } from './http/api.js';
 import { ASSETS, json, serveAsset, withSecurity } from './http/assets.js';
+import { guard } from './http/auth.js';
 import { actionHandlers } from './ws/actions.js';
 import { cleanupSocket } from './ws/lifecycle.js';
 import { memberHandlers } from './ws/members.js';
@@ -26,8 +27,13 @@ const server = Bun.serve({
   port: PORT,
   hostname: HOST,
   idleTimeout: 120,
+  // The only body ever read is the password form.
+  maxRequestBodySize: 4096,
   async fetch(req, srv) {
     const url = new URL(req.url);
+
+    const denied = await guard(req, url, clientIp(req, srv));
+    if (denied) return denied;
 
     if (url.pathname === '/ws') {
       if (!sameOrigin(req)) {

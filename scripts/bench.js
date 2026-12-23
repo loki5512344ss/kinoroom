@@ -92,9 +92,9 @@ function pageWeight() {
 }
 
 const started = performance.now();
-const server = Bun.spawn(['bun', 'src/server.js'], {
+const server = Bun.spawn([process.execPath, 'src/server.js'], {
   cwd: ROOT,
-  env: { ...process.env, PORT: String(PORT), HOST: '127.0.0.1', PROFILE_DB: ':memory:', MEDIA_DIR: scratch },
+  env: { ...process.env, PORT: String(PORT), HOST: '127.0.0.1', PROFILE_DB: ':memory:', MEDIA_DIR: scratch, SITE_PASSWORD: '' },
   stdout: 'ignore',
   stderr: 'inherit',
 });

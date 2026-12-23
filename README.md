@@ -57,6 +57,8 @@ bun start                              # http://localhost:3000
 bun run host watch.example.com         # your domain, HTTPS included
 ```
 
+Settings can live in `.env`: copy `.env.example`.
+
 `host` runs the server behind [Caddy](https://caddyserver.com) (installed, or taken from Nix).
 Point the domain's DNS record at the machine and open ports 80 and 443. If Caddy may not
 bind them: `sudo sysctl net.ipv4.ip_unprivileged_port_start=80`. Invite links use the domain.
@@ -64,6 +66,7 @@ bind them: `sudo sysctl net.ipv4.ip_unprivileged_port_start=80`. Invite links us
 | Variable | Default | Meaning |
 |---|---|---|
 | `PORT`, `HOST` | `3000`, `0.0.0.0` | Where the server listens |
+| `SITE_PASSWORD` | empty | Password for the whole site |
 | `PUBLIC_URL` | empty | Address used in invite links |
 | `TRUST_PROXY` | off | `1` to read the visitor IP from your proxy |
 | `MEDIA_MAX_GB` | `10` | Video cache limit |
@@ -108,7 +111,7 @@ Limits: 450 lines per JS file, 500 per CSS file, 6 files per folder.
 
 - Fetching videos from YouTube is against its Terms of Service. It can stop working after
   changes on their side (update `yt-dlp` first), and your server's IP can be limited.
-- There are no passwords. Anyone who opens the site sees the rooms, can join them and can
+- Without `SITE_PASSWORD` anyone who opens the site sees the rooms, can join them and can
   make your server download videos.
 - In the ad-free player you can only seek inside the part already fetched.
 - Rooms live in memory and disappear on restart.
@@ -149,6 +152,8 @@ bun start                              # http://localhost:3000
 bun run host watch.example.com         # свой домен, HTTPS уже внутри
 ```
 
+Настройки можно держать в `.env`: скопируйте `.env.example`. Пароль на сайт: `SITE_PASSWORD`.
+
 `host` поднимает сервер за [Caddy](https://caddyserver.com) (установленным или из Nix).
 Направьте DNS домена на машину и откройте порты 80 и 443. Если Caddy не может их занять:
 `sudo sysctl net.ipv4.ip_unprivileged_port_start=80`. Ссылки-приглашения будут с доменом.
@@ -165,7 +170,7 @@ bun run host watch.example.com         # свой домен, HTTPS уже вн�
 
 - Скачивание с YouTube нарушает его правила. Оно может сломаться (сначала обновите
   `yt-dlp`), а IP сервера могут ограничить.
-- Паролей нет. Любой, кто открыл сайт, видит комнаты, может зайти и заставить сервер
+- Без `SITE_PASSWORD` любой, кто открыл сайт, видит комнаты, может зайти и заставить сервер
   качать видео.
 - В плеере без рекламы перематывать можно только по загруженной части.
 - Комнаты живут в памяти и пропадают после перезапуска.
