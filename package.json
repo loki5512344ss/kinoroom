@@ -1,0 +1,18 @@
+{
+  "name": "kinoroom",
+  "version": "1.0.0",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "description": "Лёгкий совместный видеоплеер на Bun без runtime-зависимостей",
+  "scripts": {
+    "start": "bun run src/server.js",
+    "dev": "bun --watch src/server.js",
+    "test": "bun test",
+    "host": "bash scripts/host.sh",
+    "bench": "bun scripts/bench.js"
+  },
+  "engines": {
+    "bun": ">=1.2"
+  }
+}

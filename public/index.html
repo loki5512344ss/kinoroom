@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#09090d">
+  <meta name="description" content="KinoRoom — лёгкий совместный видеоплеер. YouTube, Vimeo и прямые ссылки в одной комнате, с чатом и синхронизацией.">
+  <title>Смотреть вместе</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="preload" href="/fonts/manrope-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main id="main">
+    <section id="homeView" class="home">
+      <form id="startForm" class="start-form" novalidate>
+        <h1><label for="videoUrl">Что смотрим?</label></h1>
+        <div class="url-row">
+          <div class="url-field">
+            <input id="videoUrl" name="url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Ссылка на видео">
+            <button id="pasteBtn" class="icon-button" type="button" title="Вставить из буфера" aria-label="Вставить ссылку из буфера">
+              <svg class="icon" aria-hidden="true"><use href="#icon-paste"/></svg>
+            </button>
+          </div>
+          <button id="startBtn" class="button button-primary" type="submit"><span>Смотреть</span></button>
+        </div>
+        <fieldset class="player-choice">
+          <legend>Плеер</legend>
+          <label>
+            <input type="radio" name="player" value="server" checked>
+            <span><strong>Без рекламы</strong> Сервер сам загружает видео. Старт около 10 секунд, перемотка по загруженной части.</span>
+          </label>
+          <label>
+            <input type="radio" name="player" value="youtube">
+            <span><strong>YouTube</strong> Старт сразу, перемотка куда угодно. Реклама есть, если у зрителя нет блокировщика.</span>
+          </label>
+        </fieldset>
+        <p id="startError" class="form-error" role="alert" hidden></p>
+      </form>
+      <section id="activeSection" class="recent" hidden>
+        <div class="recent-head"><h2>Сейчас смотрят</h2></div>
+        <div id="activeList" class="recent-list"></div>
+      </section>
+      <section id="recentSection" class="recent" hidden>
+        <div class="recent-head">
+          <h2>Недавние</h2>
+          <button id="clearRecentBtn" class="text-button" type="button">Очистить</button>
+        </div>
+        <div id="recentList" class="recent-list"></div>
+      </section>
+    </section>
+
+    <section id="roomView" class="room" hidden>
+      <div class="stage">
+        <div class="room-bar">
+          <button id="leaveBtn" class="text-button" type="button">
+            <svg class="icon" aria-hidden="true"><use href="#icon-arrow-left"/></svg>
+            Выйти
+          </button>
+          <span id="connection" class="connection" role="status" hidden>Нет связи, переподключаемся</span>
+          <button id="inviteBtn" class="button" type="button">Позвать друзей</button>
+        </div>
+            <div id="playerShell" class="player-shell" data-state="loading">
+              <div id="playerMount" class="player-mount"></div>
+              <div id="playerLoading" class="player-loading">
+                <span class="spinner" aria-hidden="true"></span>
+                <span class="loading-text">Загружаем видео</span>
+              </div>
+              <button id="tapToSync" class="tap-to-sync" type="button" hidden>
+                <span class="tap-icon"><svg class="icon"><use href="#icon-play"/></svg></span>
+                <strong>Включить видео</strong>
+                <small>Браузер ждёт твоего клика</small>
+              </button>
+              <div id="playerNotice" class="player-notice" role="status" hidden></div>
+              <div id="playerControls" class="player-controls">
+                <div class="seek-row">
+                  <span id="currentTime" class="time-label">0:00</span>
+                  <input id="seekBar" class="range range-seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Позиция видео">
+                  <span id="durationLabel" class="time-label">0:00</span>
+                </div>
+                <div class="control-row">
+                  <button id="playBtn" class="control-button control-primary" type="button" aria-label="Play" title="Play / пауза">
+                    <svg class="icon icon-play" aria-hidden="true"><use href="#icon-play"/></svg>
+                    <svg class="icon icon-pause" aria-hidden="true"><use href="#icon-pause"/></svg>
+                  </button>
+                  <button id="backBtn" class="control-button" type="button" aria-label="Назад на 10 секунд" title="−10 секунд">
+                    <svg class="icon" aria-hidden="true"><use href="#icon-back10"/></svg>
+                  </button>
+                  <button id="forwardBtn" class="control-button" type="button" aria-label="Вперёд на 10 секунд" title="+10 секунд">
+                    <svg class="icon" aria-hidden="true"><use href="#icon-fwd10"/></svg>
+                  </button>
+                  <span id="hostHint" class="host-hint">Загрузка…</span>
+                  <span class="control-spacer"></span>
+                  <button id="muteBtn" class="control-button" type="button" aria-label="Выключить звук" title="Звук">
+                    <svg class="icon icon-volume" aria-hidden="true"><use href="#icon-volume"/></svg>
+                    <svg class="icon icon-muted" aria-hidden="true"><use href="#icon-volume-x"/></svg>
+                  </button>
+                  <input id="volumeBar" class="range range-volume" type="range" min="0" max="1" step="0.01" value="1" aria-label="Громкость">
+                  <label class="rate-wrap" title="Скорость воспроизведения">
+                    <span class="sr-only">Скорость</span>
+                    <select id="rateSelect" class="rate-select">
+                      <option value="0.5">0.5×</option>
+                      <option value="0.75">0.75×</option>
+                      <option value="1" selected>1×</option>
+                      <option value="1.25">1.25×</option>
+                      <option value="1.5">1.5×</option>
+                      <option value="2">2×</option>
+                    </select>
+                  </label>
+                  <span id="sponsorBadge" class="sponsor-badge" title="SponsorBlock" hidden>SB</span>
+                  <button id="pipBtn" class="control-button pip-button" type="button" aria-label="Картинка в картинке" title="Картинка в картинке">
+                    <svg class="icon" aria-hidden="true"><use href="#icon-pip"/></svg>
+                  </button>
+                  <button id="fullscreenBtn" class="control-button" type="button" aria-label="На весь экран" title="На весь экран">
+                    <svg class="icon icon-maximize" aria-hidden="true"><use href="#icon-maximize"/></svg>
+                    <svg class="icon icon-minimize" aria-hidden="true"><use href="#icon-minimize"/></svg>
+                  </button>
+                </div>
+              </div>
+              </div>
+        <h1 id="nowTitle" class="now-title">Добавь видео в очередь</h1>
+      </div>
+
+          <aside class="side-panel" aria-label="Чат и очередь">
+            <div class="tabs" role="tablist">
+              <button id="chatTab" class="tab is-active" type="button" role="tab" aria-selected="true" aria-controls="chatPanel" data-panel="chat">
+                Чат <span id="chatCount" class="tab-count">0</span>
+              </button>
+              <button id="queueTab" class="tab" type="button" role="tab" aria-selected="false" aria-controls="queuePanel" data-panel="queue">
+                Очередь <span id="queueCount" class="tab-count">0</span>
+              </button>
+            </div>
+
+            <section id="chatPanel" class="side-panel-content" role="tabpanel" aria-labelledby="chatTab">
+              <div id="messages" class="messages" aria-live="polite"></div>
+              <form id="chatForm" class="chat-form">
+                <label class="sr-only" for="chatInput">Сообщение</label>
+                <input id="chatInput" type="text" maxlength="500" autocomplete="off" placeholder="Написать в чат…">
+                <button id="sendBtn" class="send-button" type="submit" aria-label="Отправить сообщение" title="Отправить">
+                  <svg class="icon" aria-hidden="true"><use href="#icon-send"/></svg>
+                </button>
+              </form>
+            </section>
+
+            <section id="queuePanel" class="side-panel-content" role="tabpanel" aria-labelledby="queueTab" hidden>
+              <div id="queueList" class="queue-list"></div>
+              <form id="queueForm" class="queue-form">
+                <label class="sr-only" for="queueInput">Ссылка на видео</label>
+                <input id="queueInput" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Ещё одна ссылка…">
+                <button class="send-button" type="submit" aria-label="Добавить видео" title="Добавить">
+                  <svg class="icon" aria-hidden="true"><use href="#icon-plus"/></svg>
+                </button>
+              </form>
+              <label class="switch-row" title="Работает, когда ты ведущий">
+                <span class="switch">
+                  <input id="sponsorToggle" type="checkbox" checked>
+                  <span class="switch-track" aria-hidden="true"></span>
+                </span>
+                <span class="switch-copy"><strong>Пропускать спонсорские вставки</strong><small>SponsorBlock, только YouTube</small></span>
+              </label>
+            </section>
+
+            <button id="profileChip" class="me" type="button">
+              <span id="myAvatar" class="avatar">Г</span>
+              <span id="myName" class="profile-name">Гость</span>
+              <span class="me-edit">изменить</span>
+              <span id="peopleList" class="people-list"></span>
+            </button>
+          </aside>
+    </section>
+  </main>
+
+  <dialog id="accountDialog" class="dialog account-dialog">
+    <form id="accountForm" class="dialog-card" novalidate>
+      <button class="dialog-close" type="button" data-close-dialog="accountDialog" aria-label="Закрыть">
+        <svg class="icon" aria-hidden="true"><use href="#icon-x"/></svg>
+      </button>
+      <div class="account-header">
+        <span id="accountAvatar" class="avatar avatar-xl" aria-hidden="true">Г</span>
+        <h2>Твой профиль</h2>
+      </div>
+
+      <div class="account-field">
+        <label class="field-label" for="accountName">Никнейм</label>
+        <div class="nickname-row">
+          <input id="accountName" class="dialog-input" type="text" maxlength="24" autocomplete="nickname" placeholder="Ник">
+        </div>
+      </div>
+
+      <div class="account-field">
+        <span class="field-label">Цвет</span>
+        <div id="colorGrid" class="color-grid" role="group" aria-label="Цвет"></div>
+      </div>
+
+      <p id="accountError" class="form-error" role="alert" hidden></p>
+      <button id="accountSave" class="button button-primary dialog-submit" type="submit">Сохранить</button>
+    </form>
+  </dialog>
+
+  <dialog id="inviteDialog" class="dialog">
+    <div class="dialog-card">
+      <button class="dialog-close" type="button" data-close-dialog="inviteDialog" aria-label="Закрыть">
+        <svg class="icon" aria-hidden="true"><use href="#icon-x"/></svg>
+      </button>
+      <h2>Позвать друзей</h2>
+      <label class="sr-only" for="inviteLink">Ссылка на комнату</label>
+      <div class="invite-link-row">
+        <input id="inviteLink" class="dialog-input" type="text" readonly>
+        <button id="inviteCopyBtn" class="button button-primary" type="button">Копировать</button>
+      </div>
+      <button id="shareBtn" class="text-button" type="button" hidden>Поделиться через приложение</button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+  <noscript><p class="noscript">Для KinoRoom нужен включённый JavaScript.</p></noscript>
+
+  <svg class="svg-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="icon-play" viewBox="0 0 24 24"><path d="M8 5.2v13.6c0 .9 1 1.4 1.7.9l10.5-6.8c.7-.4.7-1.4 0-1.8L9.7 4.3C9 3.8 8 4.3 8 5.2Z" fill="currentColor"/></symbol>
+    <symbol id="icon-pause" viewBox="0 0 24 24"><rect x="6.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1" fill="currentColor"/></symbol>
+    <symbol id="icon-volume" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="icon-volume-x" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m17 9 5 5m0-5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="icon-maximize" viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="icon-minimize" viewBox="0 0 24 24"><path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="icon-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.1.1l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1M14 11a5 5 0 0 0-7.1-.1l-2 2A5 5 0 0 0 12 20l1.1-1.1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="icon-paste" viewBox="0 0 24 24"><path d="M9 5H6.5A1.5 1.5 0 0 0 5 6.5v13A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-13A1.5 1.5 0 0 0 17.5 5H15" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="9" y="3" width="6" height="4" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9 12h6M9 16h4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="icon-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 19c.5-3 2.4-4.8 5.5-4.8s5 1.8 5.5 4.8M16 5.2a3 3 0 0 1 0 5.7M17 14.4c2.2.4 3.5 1.9 3.8 4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="icon-arrow-left" viewBox="0 0 24 24"><path d="M20 12H4m6-6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="icon-arrow-right" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="icon-back10" viewBox="0 0 24 24"><path d="M5 8a8 8 0 1 1-1 5M5 3v5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><text x="12" y="16.5" text-anchor="middle" font-size="8" font-weight="700" fill="currentColor">10</text></symbol>
+    <symbol id="icon-fwd10" viewBox="0 0 24 24"><path d="M19 8a8 8 0 1 0 1 5M19 3v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><text x="12" y="16.5" text-anchor="middle" font-size="8" font-weight="700" fill="currentColor">10</text></symbol>
+    <symbol id="icon-skip-back" viewBox="0 0 24 24"><path d="M5 5v14M19 6.8v10.4c0 .9-1 1.4-1.7.9L9.5 12.6a.9.9 0 0 1 0-1.3l7.8-5.4c.7-.5 1.7 0 1.7.9Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+    <symbol id="icon-skip-forward" viewBox="0 0 24 24"><path d="M19 5v14M5 6.8v10.4c0 .9 1 1.4 1.7.9l7.8-5.4a.9.9 0 0 0 0-1.3L6.7 5.9C6 5.4 5 5.9 5 6.8Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+    <symbol id="icon-send" viewBox="0 0 24 24"><path d="m4 4 17 8-17 8 3-8-3-8Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M7 12h14" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+    <symbol id="icon-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="icon-pip" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="12" y="11" width="6" height="5" rx="1" fill="currentColor"/></symbol>
+    <symbol id="icon-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="icon-crown" viewBox="0 0 24 24"><path d="m3 8 4.5 3L12 5l4.5 6L21 8l-1.5 11h-15L3 8Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="icon-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 3v2.2M12 18.8V21M4.2 7.5l1.9 1.1M17.9 15.4l1.9 1.1M4.2 16.5l1.9-1.1M17.9 8.6l1.9-1.1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="icon-chevron-up" viewBox="0 0 24 24"><path d="m6 14 6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="icon-chevron-down" viewBox="0 0 24 24"><path d="m6 10 6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="icon-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 11v6M12 7.5v.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="icon-sync" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.1 9A7 7 0 0 1 18.7 7M17.9 15A7 7 0 0 1 5.3 17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="icon-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5.5c0 4.2 2.8 7.6 7 9.5 4.2-1.9 7-5.3 7-9.5V6l-7-3Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="icon-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+    <symbol id="icon-zap" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+    <symbol id="icon-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 7v5l3.5 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="icon-chat" viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 1-8 8H5l2-4a8 8 0 1 1 13-4Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+  </svg>
+
+  <script type="module" src="/js/setup.js"></script>
+</body>
+</html>

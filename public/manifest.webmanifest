@@ -1,0 +1,19 @@
+{
+  "name": "KinoRoom — смотреть вместе",
+  "short_name": "KinoRoom",
+  "description": "Лёгкий совместный видеоплеер для YouTube, Vimeo и прямых ссылок.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#09090d",
+  "theme_color": "#09090d",
+  "lang": "ru",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
